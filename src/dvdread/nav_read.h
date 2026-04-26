@@ -21,6 +21,12 @@
 #ifndef LIBDVDREAD_NAV_READ_H
 #define LIBDVDREAD_NAV_READ_H
 
+/**
+ * @file nav_read.h
+ * Parsing of NAV packet data (PCI and DSI) from raw disc buffers into
+ * their corresponding C structures.
+ */
+
 #include <dvdread/attributes.h>
 #include <dvdread/nav_types.h>
 
@@ -38,7 +44,7 @@ extern "C" {
  * @param pci Pointer to the PCI data structure to be filled in.
  * @param buffer Pointer to the buffer of the on disc PCI data.
  */
-DVDREAD_API void navRead_PCI(pci_t *, unsigned char *);
+DVDREAD_API void navRead_PCI(pci_t *pci, unsigned char *buffer);
 
 /**
  * Reads the DSI packet data pointed to into dsi struct.
@@ -46,7 +52,7 @@ DVDREAD_API void navRead_PCI(pci_t *, unsigned char *);
  * @param dsi Pointer to the DSI data structure to be filled in.
  * @param buffer Pointer to the buffer of the on disc DSI data.
  */
-DVDREAD_API void navRead_DSI(dsi_t *, unsigned char *);
+DVDREAD_API void navRead_DSI(dsi_t *dsi, unsigned char *buffer);
 
 #ifdef __cplusplus
 };

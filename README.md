@@ -1,3 +1,12 @@
+# About this fork
+
+This is a fork a [libdvdread](https://code.videolan.org/videolan/libdvdread) with some added
+documentation hosted in github pages.
+
+## License
+
+All original code and new documentation are licensed under the GNU General Public License v2.0.
+
 # libdvdread
 
 **libdvdread** is a cross-platform library for simple navigation of DVDs.
@@ -13,7 +22,7 @@ provides the low-level access to those discs and the DVD structures.
 
 Written in C, cross-platform, it gives low-level access to DVD structures.
 
-It works well in conjunction with ***libdvdnav*** *(menus)* and ***libdvdcss*** *(cipher)*.
+It works well in conjunction with **_libdvdnav_** _(menus)_ and **_libdvdcss_** _(cipher)_.
 
 ## Where does it come from?
 
@@ -55,10 +64,10 @@ All documentation is also accessible [here](http://dvdnav.mplayerhq.hu/#docs)
 
 **Libdvdread** does not do any decryption of the CSS algorithm. This task can be delegated to **libdvdcss**.
 
-Install *libdvdcss* from source or from your distribution (*libdvd-pkg*) to play full DVDs,
+Install _libdvdcss_ from source or from your distribution (_libdvd-pkg_) to play full DVDs,
 if your country allows this to work legally.
 
-Note that *libdvdnav* is useful for interactive DVD menus.
+Note that _libdvdnav_ is useful for interactive DVD menus.
 
 ## CoC
 
@@ -70,4 +79,3 @@ The [VideoLAN Code of Conduct](https://wiki.videolan.org/Code_of_Conduct/) appli
 2. Run `mkdir build && cd build` to create a build directory and enter it
 3. Run `meson setup ..` to configure meson, add `--default-library=static` if static linking is desired
 4. Run `ninja` to compile
-

@@ -22,6 +22,12 @@
 #ifndef LIBDVDREAD_IFO_READ_H
 #define LIBDVDREAD_IFO_READ_H
 
+/**
+ * @file ifo_read.h
+ * Functions for parsing and freeing IFO file structures (VMGI, VTSI,
+ * DVD-Audio, and DVD-VR).
+ */
+
 #include <dvdread/ifo_types.h>
 #include <dvdread/attributes.h>
 #include <dvdread/dvd_reader.h>
@@ -283,20 +289,35 @@ DVDREAD_API int ifoRead_UD_PGCIT(ifo_handle_t *ifofile);
  * below are safe:  they will not mind if you attempt to free part of an IFO
  * file which was not read in or which does not exist.
  */
+/** Frees the Parental Management Information table and its substructures. */
 DVDREAD_API void ifoFree_PTL_MAIT(ifo_handle_t *);
+/** Frees the VTS Attribute table and its substructures. */
 DVDREAD_API void ifoFree_VTS_ATRT(ifo_handle_t *);
+/** Frees the Title Info search pointer table and its substructures. */
 DVDREAD_API void ifoFree_TT_SRPT(ifo_handle_t *);
+/** Frees the Part-of-Title search pointer table and its substructures. */
 DVDREAD_API void ifoFree_VTS_PTT_SRPT(ifo_handle_t *);
+/** Frees the First Play program chain and its substructures. */
 DVDREAD_API void ifoFree_FP_PGC(ifo_handle_t *);
+/** Frees the Program Chain Information table and its substructures. */
 DVDREAD_API void ifoFree_PGCIT(ifo_handle_t *);
+/** Frees the Menu PGCI Unit table and its substructures. */
 DVDREAD_API void ifoFree_PGCI_UT(ifo_handle_t *);
+/** Frees the VTS Time Map table and its substructures. */
 DVDREAD_API void ifoFree_VTS_TMAPT(ifo_handle_t *);
+/** Frees the Menu Cell Address table and its substructures. */
 DVDREAD_API void ifoFree_C_ADT(ifo_handle_t *);
+/** Frees the Title Cell Address table and its substructures. */
 DVDREAD_API void ifoFree_TITLE_C_ADT(ifo_handle_t *);
+/** Frees the Menu VOBU Address Map and its substructures. */
 DVDREAD_API void ifoFree_VOBU_ADMAP(ifo_handle_t *);
+/** Frees the Title VOBU Address Map and its substructures. */
 DVDREAD_API void ifoFree_TITLE_VOBU_ADMAP(ifo_handle_t *);
+/** Frees the Text Data Manager Information and its substructures. */
 DVDREAD_API void ifoFree_TXTDT_MGI(ifo_handle_t *);
+/** Frees the Audio Title Track table and its substructures. */
 DVDREAD_API void ifoFree_TT(ifo_handle_t *);
+/** Frees the DVD-VR Program Chain General Information and its substructures. */
 DVDREAD_API void ifoFree_PGC_GI(ifo_handle_t *);
 
 #ifdef __cplusplus

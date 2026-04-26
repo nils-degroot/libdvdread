@@ -22,6 +22,11 @@
 #ifndef LIBDVDREAD_NAV_PRINT_H
 #define LIBDVDREAD_NAV_PRINT_H
 
+/**
+ * @file nav_print.h
+ * Pretty-printing of NAV packet structures (PCI and DSI) to stdout.
+ */
+
 
 #include <dvdread/attributes.h>
 #include <dvdread/nav_types.h>
@@ -39,14 +44,14 @@ extern "C" {
  *
  * @param pci Pointer to the PCI data structure to be printed.
  */
-DVDREAD_API void navPrint_PCI(pci_t *);
+DVDREAD_API void navPrint_PCI(pci_t *pci);
 
 /**
  * Prints information contained in the DSI to stdout.
  *
  * @param dsi Pointer to the DSI data structure to be printed.
  */
-DVDREAD_API void navPrint_DSI(dsi_t *);
+DVDREAD_API void navPrint_DSI(dsi_t *dsi);
 
 #ifdef __cplusplus
 };

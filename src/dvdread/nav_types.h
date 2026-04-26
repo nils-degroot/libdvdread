@@ -28,23 +28,49 @@
 #ifndef LIBDVDREAD_NAV_TYPES_H
 #define LIBDVDREAD_NAV_TYPES_H
 
+/**
+ * @file nav_types.h
+ * Navigation packet data structures (PCI and DSI).
+ *
+ * These structures represent the layout of PCI (Presentation Control
+ * Information) and DSI (Data Search Information) packets as stored in
+ * VOB streams. Every VOBU (Video Object Unit) begins with a NAV pack
+ * containing one PCI and one DSI packet.
+ *
+ * PCI packets carry presentation timing, highlight/button information,
+ * and angle data. DSI packets carry search information for seamless
+ * playback, angle interleaving, and VOBU-to-VOBU navigation.
+ *
+ * @see navRead_PCI(), navRead_DSI() for parsing these structures
+ * @see navPrint_PCI(), navPrint_DSI() for debug output
+ */
+
 #include <inttypes.h>
 
 #include <dvdread/attributes.h>
 #include <dvdread/ifo_types.h> /* only dvd_time_t, vm_cmd_t and user_ops_t */
 
-/* The length including the substream id byte. */
+/**
+ * @defgroup nav_types Navigation Packet Types
+ * PCI and DSI packet structures found in VOB NAV packs.
+ * @{
+ */
+
+/** PCI packet size including substream ID byte. */
 #define PCI_BYTES 0x3d4
+/** DSI packet size including substream ID byte. */
 #define DSI_BYTES 0x3fa
 
+/** Substream ID for PCI packets in PS2 private stream 2. */
 #define PS2_PCI_SUBSTREAM_ID 0x00
+/** Substream ID for DSI packets in PS2 private stream 2. */
 #define PS2_DSI_SUBSTREAM_ID 0x01
 
-/* Remove this */
+/** Byte offset where the DSI packet starts within a NAV pack. */
 #define DSI_START_BYTE 1031
 
 /**
- * PCI General Information
+ * PCI General Information.
  */
 typedef struct {
   uint32_t nv_pck_lbn;      /**< sector address of this nav pack */
@@ -55,7 +81,7 @@ typedef struct {
   uint32_t vobu_e_ptm;      /**< end presentation time of vobu */
   uint32_t vobu_se_e_ptm;   /**< end ptm of sequence end in vobu */
   dvd_time_t e_eltm;        /**< Cell elapsed time */
-  char vobu_isrc[32];
+  char vobu_isrc[32];   /**< ISRC (International Standard Recording Code) data. */
 } ATTRIBUTE_PACKED pci_gi_t;
 
 /**
@@ -102,7 +128,7 @@ typedef struct {
  * values to use.  They are all represented by 4 bit number and stored
  * like this [Ci3, Ci2, Ci1, Ci0, A3, A2, A1, A0].   The actual palette
  * that the indexes reference is in the PGC.
- * @TODO split the uint32_t into a struct
+ * @todo split the uint32_t into a struct
  */
 typedef struct {
   uint32_t btn_coli[3][2];  /**< [button color number-1][select:0/action:1] */
@@ -134,25 +160,25 @@ typedef struct {
   unsigned int left             : 6;  /**< button index when pressing left */
   unsigned int zero6            : 2;  /**< reserved */
   unsigned int right            : 6;  /**< button index when pressing right */
-  vm_cmd_t cmd;
+  vm_cmd_t cmd;         /**< Navigation command for this button. */
 } ATTRIBUTE_PACKED btni_t;
 
 /**
  * Highlight Information
  */
 typedef struct {
-  hl_gi_t     hl_gi;
-  btn_colit_t btn_colit;
-  btni_t      btnit[36];
+  hl_gi_t     hl_gi;       /**< Highlight general information. */
+  btn_colit_t btn_colit;  /**< Button color information table. */
+  btni_t      btnit[36];  /**< Button information table (up to 36 buttons). */
 } ATTRIBUTE_PACKED hli_t;
 
 /**
  * PCI packet
  */
 typedef struct {
-  pci_gi_t    pci_gi;
-  nsml_agli_t nsml_agli;
-  hli_t       hli;
+  pci_gi_t    pci_gi;     /**< PCI general information. */
+  nsml_agli_t nsml_agli;  /**< Non-seamless angle information. */
+  hli_t       hli;        /**< Highlight information (buttons and colors). */
   uint8_t     zero1[189];
 } ATTRIBUTE_PACKED pci_t;
 
@@ -163,7 +189,7 @@ typedef struct {
  * DSI General Information
  */
 typedef struct {
-  uint32_t nv_pck_scr;
+  uint32_t nv_pck_scr;              /**< NV pack system clock reference. */
   uint32_t nv_pck_lbn;      /**< sector address of this nav pack */
   uint32_t vobu_ea;         /**< end address of this VOBU */
   uint32_t vobu_1stref_ea;  /**< end address of the 1st reference image */
@@ -190,7 +216,7 @@ typedef struct {
     uint32_t stp_ptm2;
     uint32_t gap_len1;
     uint32_t gap_len2;
-  } vob_a[8];
+  } vob_a[8];              /**< Per-angle VOB address offsets. */
 } ATTRIBUTE_PACKED sml_pbi_t;
 
 /**
@@ -205,7 +231,7 @@ typedef struct {
  * Seamless Angle Information
  */
 typedef struct {
-  sml_agl_data_t data[9];
+  sml_agl_data_t data[9];  /**< Synchronization data entries. */
 } ATTRIBUTE_PACKED sml_agli_t;
 
 /**
@@ -214,13 +240,11 @@ typedef struct {
 typedef struct {
   uint32_t next_video; /**< Next vobu that contains video */
   uint32_t fwda[19];   /**< Forwards, time */
-  uint32_t next_vobu;
-  uint32_t prev_vobu;
+  uint32_t next_vobu;              /**< Sector offset to next VOBU. */
+  uint32_t prev_vobu;              /**< Sector offset to previous VOBU. */
   uint32_t bwda[19];   /**< Backwards, time */
-  uint32_t prev_video;
+  uint32_t prev_video;             /**< Sector offset to previous video frame. */
 } ATTRIBUTE_PACKED vobu_sri_t;
-
-#define SRI_END_OF_CELL 0x3fffffff
 
 /**
  * Synchronous Information
@@ -234,14 +258,19 @@ typedef struct {
  * DSI packet
  */
 typedef struct {
-  dsi_gi_t   dsi_gi;
-  sml_pbi_t  sml_pbi;
-  sml_agli_t sml_agli;
-  vobu_sri_t vobu_sri;
-  synci_t    synci;
+  dsi_gi_t   dsi_gi;    /**< DSI general information. */
+  sml_pbi_t  sml_pbi;   /**< Seamless playback information. */
+  sml_agli_t sml_agli;  /**< Seamless angle information. */
+  vobu_sri_t vobu_sri;  /**< VOBU search information. */
+  synci_t    synci;     /**< Synchronization information. */
   uint8_t    zero1[471];
 } ATTRIBUTE_PACKED dsi_t;
 
+
+/** Sentinel value indicating end of cell in VOBU search info. */
+#define SRI_END_OF_CELL 0x3fffffff
+
+/** @} */ /* end of nav_types group */
 
 #if PRAGMA_PACK
 #pragma pack()

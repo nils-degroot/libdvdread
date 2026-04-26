@@ -23,6 +23,11 @@
 #ifndef LIBDVDREAD_DVD_READER_H
 #define LIBDVDREAD_DVD_READER_H
 
+/**
+ * @file dvd_reader.h
+ * Core DVD reader API for opening discs and reading files.
+ */
+
 #ifdef _MSC_VER
 #include <config.h>
 
@@ -70,6 +75,10 @@ extern "C" {
  * Opaque type that is used as a handle for one instance of an opened DVD.
  */
 typedef struct dvd_reader_s dvd_reader_t;
+
+/**
+ * Opaque type representing a DVD device handle.
+ */
 typedef struct dvd_reader_device_s dvd_reader_device_t;
 
 /**
@@ -77,32 +86,42 @@ typedef struct dvd_reader_device_s dvd_reader_device_t;
  */
 typedef struct dvd_file_s dvd_file_t;
 
+/**
+ * Callback interface for custom I/O stream access to DVD data.
+ *
+ * Provide an implementation of these callbacks to DVDOpenStream() or
+ * DVDOpenStream2() when DVD data comes from a non-filesystem source
+ * (e.g. a network stream or custom block device).
+ */
 struct dvd_reader_stream_cb
 {
-    int ( *pf_seek )  ( void *p_stream,  uint64_t i_pos);
-    int ( *pf_read )  ( void *p_stream, void* buffer, int i_read);
-    int ( *pf_readv ) ( void *p_stream, void *p_iovec, int i_blocks);
+    int ( *pf_seek )  ( void *p_stream,  uint64_t i_pos);   /**< Seek to byte position @p i_pos. Return 0 on success. */
+    int ( *pf_read )  ( void *p_stream, void* buffer, int i_read); /**< Read @p i_read bytes into @p buffer. Return bytes read. */
+    int ( *pf_readv ) ( void *p_stream, void *p_iovec, int i_blocks); /**< Scatter-gather read of @p i_blocks blocks. Return blocks read. */
 };
+/** Typedef alias for struct dvd_reader_stream_cb. */
 typedef struct dvd_reader_stream_cb dvd_reader_stream_cb;
 
 /**
- * Custom logger callback for DVDOpen[Stream]2
- * @param private Handle as provided in Open functions
- * @param level Log level
- * @param fmt Format string
- * @param args Arguments list
- * pf_log(priv, level, fmt, args);
+ * Log severity levels for the dvd_logger_cb callback.
  */
 typedef enum
 {
-    DVD_LOGGER_LEVEL_INFO,
-    DVD_LOGGER_LEVEL_ERROR,
-    DVD_LOGGER_LEVEL_WARN,
-    DVD_LOGGER_LEVEL_DEBUG,
+    DVD_LOGGER_LEVEL_INFO,   /**< Informational messages. */
+    DVD_LOGGER_LEVEL_ERROR,  /**< Error conditions. */
+    DVD_LOGGER_LEVEL_WARN,   /**< Warning conditions. */
+    DVD_LOGGER_LEVEL_DEBUG,  /**< Debug-level messages. */
 } dvd_logger_level_t;
 
+/**
+ * Custom logging callback for DVDOpen2() and DVDOpenStream2().
+ *
+ * Set the @c pf_log member to receive log messages from the library.
+ */
 typedef struct
 {
+  /** Logging callback. Called with the private handle, severity level,
+   *  a printf-style format string, and a va_list. */
   void ( *pf_log )  ( void *, dvd_logger_level_t, const char *, va_list );
 } dvd_logger_cb;
 
@@ -118,8 +137,6 @@ typedef struct {
 /**
  * Opens a block device of a DVD-ROM file, or an image file, or a directory
  * name for a mounted DVD or HD copy of a DVD.
- * The second form of Open function (DVDOpenStream) can be used to
- * provide custom stream_cb functions to access the DVD (see libdvdcss).
  *
  * If the given file is a block device, or is the mountpoint for a block
  * device, then that device is used for CSS authentication using libdvdcss.
@@ -135,39 +152,103 @@ typedef struct {
  *   path/vts_01_1.vob
  *
  * @param path Specifies the device, file or directory to be used.
- * @param stream is a private handle used by stream_cb
- * @param stream_cb is a struct containing seek and read functions
  * @return If successful a read handle is returned. Otherwise 0 is returned.
  *
  * dvd = DVDOpen(path);
- * dvd = DVDOpenStream(stream, &stream_cb);
  */
-DVDREAD_API dvd_reader_t *DVDOpen( const char * );
-DVDREAD_API dvd_reader_t *DVDOpenStream( void *, dvd_reader_stream_cb * );
+DVDREAD_API dvd_reader_t *DVDOpen( const char *path );
 
 /**
- * Same as DVDOpen, but with private handle to be passed back on callbacks
+ * Opens a DVD from a custom I/O stream.
  *
+ * Use this instead of DVDOpen() when DVD data comes from a non-filesystem
+ * source.  Provide callbacks via dvd_reader_stream_cb to handle seek and
+ * read operations.
+ *
+ * @param p_stream Private handle passed to the stream callbacks.
+ * @param stream_cb Struct containing seek and read functions.
+ * @return If successful a read handle is returned. Otherwise 0 is returned.
+ *
+ * dvd = DVDOpenStream(stream, &stream_cb);
+ */
+DVDREAD_API dvd_reader_t *DVDOpenStream( void *p_stream, dvd_reader_stream_cb *stream_cb );
+
+/**
+ * Same as DVDOpen, but with private handle to be passed back on callbacks.
+ *
+ * @param priv Private handle passed back on callbacks.
+ * @param logcb Custom logger callback struct, or NULL if none needed.
  * @param path Specifies the device, file or directory to be used.
- * @param priv is a private handle
- * @param logcb is a custom logger callback struct, or NULL if none needed
- * @param stream_cb is a struct containing seek and read functions
  * @return If successful a read handle is returned. Otherwise 0 is returned.
  *
  * dvd = DVDOpen2(priv, logcb, path);
+ */
+DVDREAD_API dvd_reader_t *DVDOpen2( void *priv, const dvd_logger_cb *logcb, const char *path );
+
+/**
+ * Same as DVDOpenStream, but with private handle and logger callback.
+ *
+ * @param priv Private handle passed back on callbacks.
+ * @param logcb Custom logger callback struct, or NULL if none needed.
+ * @param stream_cb Struct containing seek and read functions.
+ * @return If successful a read handle is returned. Otherwise 0 is returned.
+ *
  * dvd = DVDOpenStream2(priv, logcb, &stream_cb);
  */
-DVDREAD_API dvd_reader_t *DVDOpen2( void *, const dvd_logger_cb *, const char *);
-DVDREAD_API dvd_reader_t *DVDOpenStream2( void *, const dvd_logger_cb *, dvd_reader_stream_cb *);
+DVDREAD_API dvd_reader_t *DVDOpenStream2( void *priv, const dvd_logger_cb *logcb, dvd_reader_stream_cb *stream_cb );
 
 /* in the case the the type was autodetected, can check with dvd->dvd_type */
-/* To explicitly open the disc as DVD-Audio */
-DVDREAD_API dvd_reader_t *DVDOpenAudio( void *, const dvd_logger_cb *, const char *);
-DVDREAD_API dvd_reader_t *DVDOpenStreamAudio( void *, const dvd_logger_cb *, dvd_reader_stream_cb *);
+/**
+ * Opens a disc explicitly as DVD-Audio.
+ *
+ * Use this instead of DVDOpen2() when the disc type cannot be
+ * auto-detected or you want to force DVD-Audio mode.
+ *
+ * @param priv Private handle passed back on callbacks.
+ * @param logcb Custom logger callback, or NULL.
+ * @param path Device, file, or directory path.
+ * @return A read handle on success, or NULL on failure.
+ */
+DVDREAD_API dvd_reader_t *DVDOpenAudio( void *priv, const dvd_logger_cb *logcb, const char *path );
 
-/* To explicitly open the disc as DVD-VR*/
-DVDREAD_API dvd_reader_t *DVDOpenVideoRecording( void *, const dvd_logger_cb *, const char *);
-DVDREAD_API dvd_reader_t *DVDOpenStreamVideoRecording( void *, const dvd_logger_cb *, dvd_reader_stream_cb *);
+/**
+ * Opens a stream explicitly as DVD-Audio.
+ *
+ * Use this instead of DVDOpenStream2() when the disc type cannot be
+ * auto-detected or you want to force DVD-Audio mode.
+ *
+ * @param priv Private handle passed back on callbacks.
+ * @param logcb Custom logger callback, or NULL.
+ * @param stream_cb Callbacks providing seek and read access to the stream.
+ * @return A read handle on success, or NULL on failure.
+ */
+DVDREAD_API dvd_reader_t *DVDOpenStreamAudio( void *priv, const dvd_logger_cb *logcb, dvd_reader_stream_cb *stream_cb );
+
+/**
+ * Opens a disc explicitly as DVD-VR (Video Recording).
+ *
+ * Use this instead of DVDOpen2() when the disc type cannot be
+ * auto-detected or you want to force DVD-VR mode.
+ *
+ * @param priv Private handle passed back on callbacks.
+ * @param logcb Custom logger callback, or NULL.
+ * @param path Device, file, or directory path.
+ * @return A read handle on success, or NULL on failure.
+ */
+DVDREAD_API dvd_reader_t *DVDOpenVideoRecording( void *priv, const dvd_logger_cb *logcb, const char *path );
+
+/**
+ * Opens a stream explicitly as DVD-VR (Video Recording).
+ *
+ * Use this instead of DVDOpenStream2() when the disc type cannot be
+ * auto-detected or you want to force DVD-VR mode.
+ *
+ * @param priv Private handle passed back on callbacks.
+ * @param logcb Custom logger callback, or NULL.
+ * @param stream_cb Callbacks providing seek and read access to the stream.
+ * @return A read handle on success, or NULL on failure.
+ */
+DVDREAD_API dvd_reader_t *DVDOpenStreamVideoRecording( void *priv, const dvd_logger_cb *logcb, dvd_reader_stream_cb *stream_cb );
 
 /**
  * Closes and cleans up the DVD reader object.
@@ -178,10 +259,10 @@ DVDREAD_API dvd_reader_t *DVDOpenStreamVideoRecording( void *, const dvd_logger_
  *
  * DVDClose(dvd);
  */
-DVDREAD_API void DVDClose( dvd_reader_t * );
+DVDREAD_API void DVDClose( dvd_reader_t *dvd );
 
 /**
- *
+ * Domain (file type) for DVDOpenFile() and DVDFileStat().
  */
 typedef enum {
   DVD_READ_INFO_FILE,        /**< VIDEO_TS.IFO  or VTS_XX_0.IFO (title) */
@@ -190,9 +271,9 @@ typedef enum {
   DVD_READ_TITLE_VOBS,        /**< VTS_XX_[1-9].VOB (title).  All files in
                                   the title set are opened and read as a
                                   single file. */
-  DVD_READ_SAMG_INFO,        /* for the AUDIO_PP.IFO */
-  DVD_READ_ASVS_INFO,        /* for the AUDIO_SV.IFO */
-  DVD_READ_ASVS_INFO_BACKUP, /* for the AUDIO_SV.BUP */
+  DVD_READ_SAMG_INFO,        /**< AUDIO_PP.IFO (Simple Audio Manager). */
+  DVD_READ_ASVS_INFO,        /**< AUDIO_SV.IFO (Audio Still Video Set). */
+  DVD_READ_ASVS_INFO_BACKUP, /**< AUDIO_SV.BUP (Audio Still Video Set backup). */
 } dvd_read_domain_t;
 
 /**
@@ -220,7 +301,7 @@ typedef enum {
  *
  * int DVDFileStat(dvd, titlenum, domain, stat);
  */
-DVDREAD_API int DVDFileStat(dvd_reader_t *, int, dvd_read_domain_t, dvd_stat_t *);
+DVDREAD_API int DVDFileStat(dvd_reader_t *dvd, int titlenum, dvd_read_domain_t domain, dvd_stat_t *stat);
 
 /**
  * Opens a file on the DVD given the title number and domain.
@@ -235,7 +316,7 @@ DVDREAD_API int DVDFileStat(dvd_reader_t *, int, dvd_read_domain_t, dvd_stat_t *
  * @return If successful a a file read handle is returned, otherwise 0.
  *
  * dvd_file = DVDOpenFile(dvd, titlenum, domain); */
-DVDREAD_API dvd_file_t *DVDOpenFile( dvd_reader_t *, int, dvd_read_domain_t );
+DVDREAD_API dvd_file_t *DVDOpenFile( dvd_reader_t *dvd, int titlenum, dvd_read_domain_t domain );
 
 /**
  * Closes a file and frees the associated structure.
@@ -244,7 +325,7 @@ DVDREAD_API dvd_file_t *DVDOpenFile( dvd_reader_t *, int, dvd_read_domain_t );
  *
  * DVDCloseFile(dvd_file);
  */
-DVDREAD_API void DVDCloseFile( dvd_file_t * );
+DVDREAD_API void DVDCloseFile( dvd_file_t *dvd_file );
 
 /**
  * Reads block_count number of blocks from the file at the given block offset.
@@ -261,7 +342,7 @@ DVDREAD_API void DVDCloseFile( dvd_file_t * );
  *
  * blocks_read = DVDReadBlocks(dvd_file, offset, block_count, data);
  */
-DVDREAD_API ssize_t DVDReadBlocks( dvd_file_t *, int, size_t, unsigned char * );
+DVDREAD_API ssize_t DVDReadBlocks( dvd_file_t *dvd_file, int offset, size_t block_count, unsigned char *data );
 
 /**
  * Seek to the given position in the file.  Returns the resulting position in
@@ -275,7 +356,7 @@ DVDREAD_API ssize_t DVDReadBlocks( dvd_file_t *, int, size_t, unsigned char * );
  *
  * offset_set = DVDFileSeek(dvd_file, seek_offset);
  */
-DVDREAD_API int32_t DVDFileSeek( dvd_file_t *, int32_t );
+DVDREAD_API int32_t DVDFileSeek( dvd_file_t *dvd_file, int32_t seek_offset );
 
 /**
  * Reads the given number of bytes from the file.  This call can only be used
@@ -289,7 +370,7 @@ DVDREAD_API int32_t DVDFileSeek( dvd_file_t *, int32_t );
  *
  * bytes_read = DVDReadBytes(dvd_file, data, bytes);
  */
-DVDREAD_API ssize_t DVDReadBytes( dvd_file_t *, void *, size_t );
+DVDREAD_API ssize_t DVDReadBytes( dvd_file_t *dvd_file, void *data, size_t bytes );
 
 /**
  * Returns the file size in blocks.
@@ -299,7 +380,7 @@ DVDREAD_API ssize_t DVDReadBytes( dvd_file_t *, void *, size_t );
  *
  * blocks = DVDFileSize(dvd_file);
  */
-DVDREAD_API ssize_t DVDFileSize( dvd_file_t * );
+DVDREAD_API ssize_t DVDFileSize( dvd_file_t *dvd_file );
 
 /**
  * Get a unique 128 bit disc ID.
@@ -314,7 +395,7 @@ DVDREAD_API ssize_t DVDFileSize( dvd_file_t * );
  *               have room for 128 bits (16 chars).
  * @return 0 on success, -1 on error.
  */
-DVDREAD_API int DVDDiscID( dvd_reader_t *, unsigned char * );
+DVDREAD_API int DVDDiscID( dvd_reader_t *dvd, unsigned char *discid );
 
 /**
  * Get the UDF VolumeIdentifier and VolumeSetIdentifier
@@ -334,10 +415,22 @@ DVDREAD_API int DVDDiscID( dvd_reader_t *, unsigned char * );
  * @param volsetid_size At most volsetid_size bytes will be copied to volsetid.
  * @return 0 on success, -1 on error.
  */
-DVDREAD_API int DVDUDFVolumeInfo( dvd_reader_t *, char *, unsigned int,
-                      unsigned char *, unsigned int );
+DVDREAD_API int DVDUDFVolumeInfo( dvd_reader_t *dvd, char *volid, unsigned int volid_size,
+                      unsigned char *volsetid, unsigned int volsetid_size );
 
-DVDREAD_API int DVDFileSeekForce( dvd_file_t *, int offset, int force_size);
+/**
+ * Seeks to a position in the file, optionally overriding the file size.
+ *
+ * When @p force_size is greater than zero, the internal file size is set
+ * to @p force_size sectors before seeking.  This is useful when the IFO
+ * file reports a larger size than the actual file on disc.
+ *
+ * @param dvd_file A file read handle.
+ * @param offset Byte offset from the start of the file to seek to.
+ * @param force_size If > 0, override internal file size (in sectors).
+ * @return The resulting position in bytes, or -1 on error.
+ */
+DVDREAD_API int DVDFileSeekForce( dvd_file_t *dvd_file, int offset, int force_size);
 
 /**
  * Get the ISO9660 VolumeIdentifier and VolumeSetIdentifier
@@ -360,8 +453,8 @@ DVDREAD_API int DVDFileSeekForce( dvd_file_t *, int offset, int force_size);
  * @param volsetid_size At most volsetid_size bytes will be copied to volsetid.
  * @return 0 on success, -1 on error.
  */
-DVDREAD_API int DVDISOVolumeInfo( dvd_reader_t *, char *, unsigned int,
-                      unsigned char *, unsigned int );
+DVDREAD_API int DVDISOVolumeInfo( dvd_reader_t *dvd, char *volid, unsigned int volid_size,
+                      unsigned char *volsetid, unsigned int volsetid_size );
 
 /**
  * Sets the level of caching that is done when reading from a device
@@ -375,7 +468,7 @@ DVDREAD_API int DVDISOVolumeInfo( dvd_reader_t *, char *, unsigned int,
  *
  * @return The level of caching.
  */
-DVDREAD_API int DVDUDFCacheLevel( dvd_reader_t *, int );
+DVDREAD_API int DVDUDFCacheLevel( dvd_reader_t *dvd, int level );
 
 #ifdef __cplusplus
 };

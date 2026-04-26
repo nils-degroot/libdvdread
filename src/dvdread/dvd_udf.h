@@ -31,6 +31,12 @@
 #ifndef LIBDVDREAD_DVD_UDF_H
 #define LIBDVDREAD_DVD_UDF_H
 
+/**
+ * @file dvd_udf.h
+ * UDF filesystem access functions for locating files and reading volume
+ * identifiers from a DVD.
+ */
+
 #include <inttypes.h>
 
 #include <dvdread/attributes.h>
@@ -49,9 +55,31 @@ extern "C" {
  */
 DVDREAD_API uint32_t UDFFindFile( dvd_reader_t *, const char *filename, uint32_t *size );
 
-DVDREAD_API int UDFGetVolumeIdentifier(dvd_reader_t *,
+/**
+ * Retrieves the UDF Volume Identifier string from the disc.
+ *
+ * The identifier is latin-1 encoded, null-terminated, and at most 32 bytes
+ * long.
+ *
+ * @param dvd        Handle to the open DVD reader.
+ * @param volid      Buffer to receive the null-terminated volume identifier.
+ * @param volid_size Size of the @p volid buffer in bytes.
+ * @return 0 on success, -1 on error.
+ */
+DVDREAD_API int UDFGetVolumeIdentifier(dvd_reader_t *dvd,
                            char *volid, unsigned int volid_size);
-DVDREAD_API int UDFGetVolumeSetIdentifier(dvd_reader_t *,
+
+/**
+ * Retrieves the 128-byte UDF Volume Set Identifier from the disc.
+ *
+ * Note that this identifier is NOT null-terminated.
+ *
+ * @param dvd          Handle to the open DVD reader.
+ * @param volsetid     Buffer to receive the volume set identifier.
+ * @param volsetid_size Size of the @p volsetid buffer in bytes.
+ * @return 0 on success, -1 on error.
+ */
+DVDREAD_API int UDFGetVolumeSetIdentifier(dvd_reader_t *dvd,
                               uint8_t *volsetid, unsigned int volsetid_size);
 
 #ifdef __cplusplus
